@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AgroSphere</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#eef3ee;--panel:#fbfdfb;--ink:#15251c;--mute:#5d6f64;--line:#d3ded5;--leaf:#2e7d4f;--water:#2a74b8;--warn:#b97a0a;--crit:#bf3a2b;--soil:#6b4a33;--zone:#cfe5d6}
+@media (prefers-color-scheme:dark){:root{--bg:#121a15;--panel:#1a251e;--ink:#e6efe8;--mute:#93a69a;--line:#2c3b31;--leaf:#5cbf86;--water:#6bb0ee;--warn:#e0a640;--crit:#f07a6b;--soil:#9a7456;--zone:#27402f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2{font-family:ui-serif,Georgia,"Times New Roman",serif;font-weight:600;margin:0}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:1.5rem}
+.conn{display:flex;align-items:center;gap:8px;font-size:.9rem;color:var(--mute)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mute)}
+.dot.on{background:var(--leaf)}.dot.off{background:var(--crit)}
+.banner{margin:14px 0 0;padding:10px 14px;border-radius:8px;background:var(--panel);border:1px solid var(--line);font-size:.92rem}
+.banner[hidden]{display:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);padding:7px 14px;border-radius:8px}
+button:hover{border-color:var(--leaf)}
+button.primary{background:var(--leaf);border-color:var(--leaf);color:#fff}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.hero{display:grid;grid-template-columns:180px 1fr;gap:24px;align-items:center;margin:22px 0;padding:22px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.hero h2{font-size:1.75rem;line-height:1.2}
+.hero p{margin:8px 0 0;color:var(--mute)}
+.hero.warn h2{color:var(--warn)}.hero.crit h2{color:var(--crit)}
+#pot{width:100%;height:auto}
+#leaves{transform-origin:60px 56px;transition:transform .8s}
+.droop #leaves{transform:rotate(14deg)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.tile.warn{border-color:var(--warn)}.tile.crit{border-color:var(--crit)}
+.tile .k{color:var(--mute);font-size:.88rem}
+.tile .v{font-size:1.9rem;font-weight:600;font-variant-numeric:tabular-nums}
+.tile .v small{font-size:.9rem;color:var(--mute);font-weight:400;margin-left:3px}
+.bar{position:relative;height:8px;border-radius:4px;background:var(--line);margin-top:8px}
+.bar .zone{position:absolute;top:0;bottom:0;background:var(--zone);border-radius:4px}
+.bar .pin{position:absolute;top:-4px;width:4px;height:16px;border-radius:2px;background:var(--ink);transform:translateX(-2px);transition:left .5s}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:1.1rem;margin-bottom:10px}
+.ctl{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.ctl:first-of-type{border-top:0}
+.ctl .n{font-weight:500}.ctl .s{font-size:.85rem;color:var(--mute)}
+.sw{min-width:64px;font-weight:600}
+.sw[aria-pressed=true]{background:var(--leaf);border-color:var(--leaf);color:#fff}
+ul.log{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto;font-size:.92rem}
+ul.log li{padding:7px 0;border-top:1px solid var(--line);display:flex;gap:10px}
+ul.log li:first-child{border-top:0}
+ul.log time{color:var(--mute);min-width:62px;font-variant-numeric:tabular-nums}
+.sev{width:4px;border-radius:2px;flex:none;background:var(--mute)}
+.sev.warn{background:var(--warn)}.sev.crit{background:var(--crit)}.sev.ok{background:var(--leaf)}
+.empty{color:var(--mute);font-size:.92rem}
+.chart-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+select{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+#chart{width:100%;height:170px}
+#chart text{fill:var(--mute);font-size:11px}
+.full{margin-top:14px}
+details summary{cursor:pointer;font-weight:600}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+label{font-size:.88rem;color:var(--mute);display:block}
+input[type=number],input[type=text]{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#toasts{position:fixed;right:14px;bottom:14px;display:flex;flex-direction:column;gap:8px;z-index:9;max-width:calc(100vw - 28px)}
+.toast{background:var(--ink);color:var(--bg);padding:11px 15px;border-radius:9px;font-size:.95rem;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.toast.crit{background:var(--crit);color:#fff}
+.hint{font-size:.85rem;color:var(--mute)}
+@media (max-width:700px){.hero{grid-template-columns:110px 1fr;padding:16px}.hero h2{font-size:1.3rem}.cols{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>AgroSphere</h1>
+    <div class="conn"><span class="dot" id="dot"></span><span id="connTxt">Connecting…</span>
+      <button id="enableBtn" class="primary">Turn on alerts</button></div>
+  </header>
+  <div class="banner" id="banner" hidden></div>
+
+  <section class="hero" id="hero" aria-live="polite">
+    <svg id="pot" viewBox="0 0 120 150" role="img" aria-label="Plant pot showing soil moisture">
+      <defs><clipPath id="potClip"><path d="M26 74h68l-7 62a6 6 0 0 1-6 5H39a6 6 0 0 1-6-5z"/></clipPath></defs>
+      <g id="leaves">
+        <path d="M60 74V30" stroke="#2e7d4f" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <ellipse cx="42" cy="44" rx="16" ry="8" transform="rotate(-28 42 44)" fill="#3f9a63"/>
+        <ellipse cx="78" cy="38" rx="17" ry="8" transform="rotate(26 78 38)" fill="#2e7d4f"/>
+        <ellipse cx="60" cy="24" rx="7" ry="13" fill="#4fae75"/>
+      </g>
+      <path d="M26 74h68l-7 62a6 6 0 0 1-6 5H39a6 6 0 0 1-6-5z" fill="#c8d4cb" opacity=".35"/>
+      <rect id="soilFill" x="20" y="141" width="80" height="0" fill="#6b4a33" clip-path="url(#potClip)"/>
+      <path d="M22 70h76v8H22z" fill="#a8683f"/>
+    </svg>
+    <div><h2 id="heroTitle">Waiting for the device…</h2><p id="heroSub">Readings appear here as soon as the controller responds.</p></div>
+  </section>
+
+  <section class="tiles" id="tiles"></section>
+
+  <div class="cols">
+    <section class="card" aria-labelledby="ch">
+      <h2 id="ch">Controls</h2>
+      <div id="ctls"></div>
+      <p class="hint" id="modeHint"></p>
+      <button id="autoBtn" type="button">Return to automatic</button>
+    </section>
+    <section class="card" aria-labelledby="ah">
+      <div class="chart-h"><h2 id="ah">Alerts and activity</h2><button id="clearLog">Clear</button></div>
+      <ul class="log" id="log"></ul>
+    </section>
+  </div>
+
+  <section class="card full" aria-labelledby="hh">
+    <div class="chart-h"><h2 id="hh">History</h2>
+      <select id="metric" aria-label="Metric to chart">
+        <option value="soil">Soil moisture (%)</option><option value="temp">Temperature (°C)</option>
+        <option value="hum">Humidity (%)</option><option value="lux">Light (lux)</option><option value="water">Water level (%)</option>
+      </select></div>
+    <svg id="chart" viewBox="0 0 600 170" preserveAspectRatio="none" role="img" aria-label="History chart"></svg>
+    <p class="hint">Points come from the readings the device saves every 5 minutes. Demo mode adds one every 30 seconds.</p>
+  </section>
+
+  <details class="card full">
+    <summary>Thresholds and connection</summary>
+    <form class="form" id="cfgForm"></form>
+    <div class="row"><button class="primary" id="saveCfg" type="button">Save to device</button><span class="hint" id="cfgMsg"></span></div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+    <div class="row">
+      <div style="flex:1;min-width:220px"><label for="sbUrl">Supabase project URL</label>
+        <input type="text" id="sbUrl" placeholder="https://abcd1234.supabase.co"></div>
+      <div style="flex:1;min-width:220px"><label for="sbKey">Supabase anon (public) key</label>
+        <input type="text" id="sbKey" placeholder="eyJ…"></div>
+      <button id="saveSb" type="button">Connect</button>
+      <button id="demoBtn" type="button">Use demo data</button>
+    </div>
+    <div class="row" id="demoTools" style="margin-top:10px" hidden>
+      <span class="hint">Demo tests:</span>
+      <button data-sim="dry" type="button">Dry soil</button><button data-sim="water" type="button">Low water</button>
+      <button data-sim="hot" type="button">Hot room</button><button data-sim="sun" type="button">Too much light</button>
+      <button data-sim="humid" type="button">Dry air</button>
+    </div>
+  </details>
+</div>
+<div id="toasts" aria-live="assertive"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+/* Paste your Supabase project URL and anon key here, or enter them in the page under "Thresholds and connection". */
+const SUPABASE_URL="",SUPABASE_ANON_KEY="";
+const $=s=>document.querySelector(s);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const DEF={soilMin:35,tempMax:30,humMin:40,humMax:80,luxMin:1000,luxMax:20000,waterMin:20};
+const FIELDS=[["soilMin","Soil dry below (%)"],["tempMax","Fan on above (°C)"],["humMin","Humidity low below (%)"],["humMax","Humidity high above (%)"],["luxMin","Grow light below (lux)"],["luxMax","Too bright above (lux)"],["waterMin","Refill below (%)"]];
+const TILES=[
+ {id:"soil",k:"Soil moisture",u:"%",dec:0,lo:"soilMin",hi:null,max:100},
+ {id:"temp",k:"Temperature",u:"°C",dec:1,lo:null,hi:"tempMax",max:50},
+ {id:"hum",k:"Humidity",u:"%",dec:0,lo:"humMin",hi:"humMax",max:100},
+ {id:"lux",k:"Light",u:"lux",dec:0,lo:"luxMin",hi:"luxMax",max:30000,sqrt:true},
+ {id:"water",k:"Water in reservoir",u:"%",dec:0,lo:"waterMin",hi:null,max:100}];
+const ACT=[["pump","Water pump"],["fan","Cooling fan"],["light","Grow light"],["mist","Mist maker (optional)"]];
+
+let cfg=Object.assign({},DEF,store.get("cfg",{}));
+let sbCfg=Object.assign({url:SUPABASE_URL,key:SUPABASE_ANON_KEY},store.get("sb",{}));
+let sb=null,chan=null,lastSeen=0;
+let demo=new URLSearchParams(location.search).has("demo")||!sbCfg.url||!sbCfg.key||store.get("demo",false);
+let last=null,online=null,soundOn=false,actx=null;
+const active=new Map();
+let log=store.get("log",[]);
+let hist=store.get("hist",[]);
+
+/* ---------- build static UI ---------- */
+$("#tiles").innerHTML=TILES.map(t=>`<div class="tile" id="t-${t.id}"><div class="k">${t.k}</div><div class="v"><span id="v-${t.id}">–</span><small>${t.u}</small></div><div class="bar"><div class="zone" id="z-${t.id}"></div><div class="pin" id="p-${t.id}" style="left:0"></div></div></div>`).join("");
+$("#ctls").innerHTML=ACT.map(([id,n])=>`<div class="ctl"><div><div class="n">${n}</div><div class="s" id="s-${id}">–</div></div><button class="sw" id="b-${id}" data-dev="${id}" aria-pressed="false" aria-label="${n}">Off</button></div>`).join("");
+$("#cfgForm").innerHTML=FIELDS.map(([k,l])=>`<div><label for="c-${k}">${l}</label><input type="number" id="c-${k}" step="any"></div>`).join("");
+$("#sbUrl").value=sbCfg.url;$("#sbKey").value=sbCfg.key;
+
+function fillCfg(){FIELDS.forEach(([k])=>{$("#c-"+k).value=cfg[k]});drawZones()}
+function scale(t,v){const f=Math.max(0,Math.min(1,v/t.max));return (t.sqrt?Math.sqrt(f):f)*100}
+function drawZones(){TILES.forEach(t=>{const lo=t.lo?scale(t,cfg[t.lo]):0,hi=t.hi?scale(t,cfg[t.hi]):100;const z=$("#z-"+t.id);z.style.left=lo+"%";z.style.width=Math.max(0,hi-lo)+"%"})}
+
+/* ---------- Supabase (realtime) ---------- */
+function rowToStatus(r){return{soil:r.soil,temp:r.temp,hum:r.hum,lux:r.lux,water:r.water,pump:!!r.pump,fan:!!r.fan,light:!!r.light,mist:!!r.mist,mode:r.mode||"auto"}}
+function onLive(r,fromEvent){
+  if(!r||r.soil==null)return;
+  lastSeen=fromEvent?Date.now():(Date.parse(r.updated_at)||0);
+  if(Date.now()-lastSeen>=30000)return;
+  if(online!==true)setOnline(true);
+  render(rowToStatus(r));
+}
+function pushPoint(r){hist.push({t:Date.parse(r.created_at)||Date.now(),soil:r.soil,temp:r.temp,hum:r.hum,lux:r.lux,water:r.water});hist=hist.slice(-240);drawChart()}
+async function connectLive(){
+  if(chan&&sb){try{sb.removeChannel(chan)}catch(e){}}
+  if(!sbCfg.url||!sbCfg.key||!window.supabase){setOnline(false);return}
+  sb=window.supabase.createClient(sbCfg.url,sbCfg.key);
+  try{
+    const l=await sb.from("live").select("*").eq("id",1).maybeSingle();if(l.data)onLive(l.data,false);
+    const c=await sb.from("config").select("data").eq("id",1).maybeSingle();
+    if(c.data&&c.data.data){cfg=Object.assign({},DEF,c.data.data);store.set("cfg",cfg)}
+    fillCfg();
+    const h=await sb.from("readings").select("*").order("created_at",{ascending:false}).limit(240);
+    if(h.data){hist=h.data.reverse().map(r=>({t:Date.parse(r.created_at),soil:r.soil,temp:r.temp,hum:r.hum,lux:r.lux,water:r.water}));drawChart()}
+  }catch(e){toast("Could not read from Supabase. Check the URL and key.","crit")}
+  chan=sb.channel("agrosphere")
+    .on("postgres_changes",{event:"*",schema:"public",table:"live"},p=>onLive(p.new,true))
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"readings"},p=>pushPoint(p.new))
+    .on("postgres_changes",{event:"*",schema:"public",table:"config"},p=>{if(p.new&&p.new.data){cfg=Object.assign({},DEF,p.new.data);store.set("cfg",cfg);fillCfg();if(last)render(last)}})
+    .subscribe();
+}
+
+/* ---------- demo device ---------- */
+const sim={soil:55,temp:27,hum:62,lux:6000,water:72,pump:false,fan:false,light:false,mist:false,mode:"auto",wifi:true};
+const rnd=(a)=>(Math.random()-.5)*a, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function simStep(){
+  if(sim.mode==="auto"){
+    if(sim.soil<cfg.soilMin&&sim.water>=cfg.waterMin)sim.pump=true;
+    if(sim.soil>cfg.soilMin+15||sim.water<cfg.waterMin)sim.pump=false;
+    sim.fan=sim.temp>cfg.tempMax; sim.light=sim.lux<cfg.luxMin;
+  } else if(sim.pump&&sim.water<cfg.waterMin)sim.pump=false;
+  sim.soil=clamp(sim.soil+(sim.pump?3:-.4)+rnd(.3),0,100);
+  sim.water=clamp(sim.water-(sim.pump?1.2:.01),0,100);
+  sim.temp=clamp(sim.temp+(sim.fan?-.35:.04)+rnd(.2),10,45);
+  sim.hum=clamp(sim.hum+rnd(1.2),10,95);
+  sim.lux=clamp(sim.lux+(sim.light?60:0)+rnd(600),0,60000);
+  return Object.assign({},sim);
+}
+function simTest(k){
+  if(k==="dry")sim.soil=25; if(k==="water"){sim.water=12;sim.soil=28}
+  if(k==="hot")sim.temp=34; if(k==="sun")sim.lux=32000; if(k==="humid")sim.hum=25;
+}
+
+/* ---------- alerts ---------- */
+function compute(s){
+  const a=[];
+  if(online===false)a.push({id:"offline",lvl:"crit",text:"Lost connection to the device. Automatic plant care continues on the controller.",notify:true});
+  if(!s)return a;
+  if(s.water<cfg.waterMin)a.push({id:"water",lvl:"crit",text:`Refill the water reservoir (${Math.round(s.water)}% left). The pump is locked until you do.`,notify:true});
+  if(s.soil<cfg.soilMin)a.push({id:"soil",lvl:"warn",text:s.water<cfg.waterMin?"Soil is dry but there is no water to pump.":"Soil is dry. Watering started.",notify:s.water<cfg.waterMin});
+  if(s.temp>cfg.tempMax)a.push({id:"temp",lvl:"warn",text:`It is hot (${s.temp.toFixed(1)} °C). The fan is cooling the plant.`,notify:false});
+  if(s.hum<cfg.humMin)a.push({id:"humlo",lvl:"warn",text:`Air is too dry (${Math.round(s.hum)}%). Consider the mist maker or moving the plant.`,notify:true});
+  if(s.hum>cfg.humMax)a.push({id:"humhi",lvl:"warn",text:`Air is too humid (${Math.round(s.hum)}%). Improve ventilation.`,notify:true});
+  if(s.lux>cfg.luxMax)a.push({id:"luxhi",lvl:"warn",text:"Too much light. Move the plant out of direct sun or shade it.",notify:true});
+  if(s.lux<cfg.luxMin)a.push({id:"luxlo",lvl:"warn",text:"Light is low. The grow light is on.",notify:false});
+  return a;
+}
+function addLog(lvl,text){log.unshift({t:Date.now(),lvl,text});log=log.slice(0,60);store.set("log",log);renderLog()}
+function processAlerts(s){
+  const list=compute(s),ids=new Set(list.map(x=>x.id));
+  list.forEach(x=>{if(!active.has(x.id)){active.set(x.id,x);addLog(x.lvl,x.text);if(x.notify)notify(x)}});
+  [...active.keys()].forEach(id=>{if(!ids.has(id)){addLog("ok","Back to normal: "+active.get(id).text.split(/[.(]/)[0]);active.delete(id)}});
+  const n=[...active.values()].filter(x=>x.notify).length;
+  document.title=(n?`(${n}) `:"")+"AgroSphere";
+  return list;
+}
+function notify(x){
+  toast(x.text,x.lvl);
+  beep();
+  if(navigator.vibrate)try{navigator.vibrate([200,100,200])}catch(e){}
+  if("Notification" in window&&Notification.permission==="granted"){try{new Notification("AgroSphere",{body:x.text,tag:x.id})}catch(e){}}
+}
+function toast(t,lvl){const d=document.createElement("div");d.className="toast "+(lvl||"");d.textContent=t;$("#toasts").appendChild(d);setTimeout(()=>d.remove(),7000)}
+function beep(){if(!soundOn||!actx)return;try{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.25)}catch(e){}}
+
+/* ---------- render ---------- */
+function fmt(v,d){return typeof v==="number"?v.toFixed(d):"–"}
+function render(s){
+  last=s;
+  TILES.forEach(t=>{
+    $("#v-"+t.id).textContent=fmt(s[t.id],t.dec);
+    $("#p-"+t.id).style.left=scale(t,s[t.id])+"%";
+    const lo=t.lo&&s[t.id]<cfg[t.lo],hi=t.hi&&s[t.id]>cfg[t.hi];
+    const el=$("#t-"+t.id);el.classList.toggle("warn",!!(lo||hi));el.classList.toggle("crit",t.id==="water"&&!!lo);
+  });
+  ACT.forEach(([id])=>{const on=!!s[id];const b=$("#b-"+id);b.textContent=on?"On":"Off";b.setAttribute("aria-pressed",on);
+    $("#s-"+id).textContent=on?"Running":"Stopped";
+    b.disabled=(id==="pump"&&!on&&s.water<cfg.waterMin);if(b.disabled)$("#s-"+id).textContent="Locked: refill water"});
+  $("#modeHint").textContent=s.mode==="manual"?"Manual mode: the controller follows your switches.":"Automatic mode: the controller decides from your thresholds. Using a switch takes manual control.";
+  const list=processAlerts(s);
+  const top=list.find(x=>x.lvl==="crit")||list[0];
+  const hero=$("#hero");hero.className="hero "+(top?top.lvl:"");
+  $("#heroTitle").textContent=top?top.text.split(/(?<=\.)\s/)[0]:"Your plant is comfortable.";
+  $("#heroSub").textContent=top?(list.length>1?`${list.length-1} more thing${list.length>2?"s":""} to look at below.`:"The controller is handling it where it can."):"Soil, air, light and water are all within your limits.";
+  const f=clamp(s.soil/100,0,1)*68;$("#soilFill").setAttribute("y",138-f);$("#soilFill").setAttribute("height",f);
+  hero.classList.toggle("droop",s.soil<cfg.soilMin);
+}
+function renderLog(){
+  const u=$("#log");
+  if(!log.length){u.innerHTML='<li class="empty">No alerts yet. Problems and fixes show up here.</li>';return}
+  u.innerHTML=log.map(e=>`<li><span class="sev ${e.lvl}"></span><time>${new Date(e.t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</time><span></span></li>`).join("");
+  [...u.children].forEach((li,i)=>li.lastChild.textContent=log[i].text);
+}
+function setOnline(v){
+  online=v;$("#dot").className="dot "+(v?"on":"off");
+  $("#connTxt").textContent=demo?"Demo data":v?"Device connected":"Device offline";
+  const b=$("#banner");
+  if(demo){b.hidden=false;b.textContent="You are looking at simulated data. Add your Supabase URL and key under Thresholds and connection to see the real plant."}
+  else if(v===false){b.hidden=false;b.textContent="No data from the device for 30 seconds. Check that it is powered and on Wi-Fi. It keeps caring for the plant on its own meanwhile."}
+  else b.hidden=true;
+  $("#demoTools").hidden=!demo;
+}
+
+/* ---------- chart ---------- */
+function pushHist(s){const now=Date.now();if(hist.length&&now-hist[hist.length-1].t<30000)return;hist.push({t:now,soil:s.soil,temp:s.temp,hum:s.hum,lux:s.lux,water:s.water});hist=hist.slice(-240);store.set("hist",hist);drawChart()}
+function drawChart(){
+  const m=$("#metric").value,svg=$("#chart");
+  if(hist.length<2){svg.innerHTML='<text x="300" y="90" text-anchor="middle">Collecting data…</text>';return}
+  const v=hist.map(h=>h[m]),mn=Math.min(...v),mx=Math.max(...v),pad=(mx-mn)*.15||1,lo=mn-pad,hi=mx+pad;
+  const t0=hist[0].t,t1=hist[hist.length-1].t||t0+1;
+  const X=t=>34+(t-t0)/(t1-t0||1)*556,Y=x=>150-(x-lo)/(hi-lo)*130;
+  const pts=hist.map(h=>X(h.t).toFixed(1)+","+Y(h[m]).toFixed(1)).join(" ");
+  svg.innerHTML=`<line x1="34" y1="150" x2="590" y2="150" stroke="var(--line)"/><polyline points="${pts}" fill="none" stroke="var(--leaf)" stroke-width="2.2" vector-effect="non-scaling-stroke"/>
+  <text x="2" y="24">${hi.toFixed(m==="lux"?0:1)}</text><text x="2" y="150">${lo.toFixed(m==="lux"?0:1)}</text>
+  <text x="34" y="166">${new Date(t0).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</text><text x="590" y="166" text-anchor="end">${new Date(t1).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</text>`;
+}
+
+/* ---------- loop ---------- */
+async function tick(){
+  if(demo){const s=simStep();if(online!==true)setOnline(true);render(s);pushHist(s);return}
+  const fresh=lastSeen&&Date.now()-lastSeen<30000;
+  if(fresh){if(online!==true)setOnline(true)}
+  else if(online!==false){setOnline(false);processAlerts(last)}
+}
+async function start(){
+  fillCfg();renderLog();drawChart();
+  if(demo){setOnline(true)}else{setOnline(null);await connectLive()}
+  tick();setInterval(tick,3000);
+}
+
+/* ---------- events ---------- */
+$("#enableBtn").onclick=async()=>{
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();soundOn=true;beep()}catch(e){}
+  let msg="Sound alerts are on.";
+  if("Notification" in window&&window.isSecureContext){
+    const p=await Notification.requestPermission();msg+=p==="granted"?" Desktop notifications are on.":" Desktop notifications were blocked.";
+  } else msg+=" Desktop notifications need HTTPS, so alerts appear on this page instead.";
+  toast(msg);$("#enableBtn").textContent="Alerts on";
+};
+$("#ctls").onclick=async e=>{
+  const b=e.target.closest("button[data-dev]");if(!b)return;
+  const dev=b.dataset.dev,on=b.getAttribute("aria-pressed")!=="true";
+  try{
+    if(demo){sim.mode="manual";sim[dev]=on;render(Object.assign({},sim))}
+    else{const r=await sb.from("commands").insert({device:dev,state:on});if(r.error)throw r.error;toast("Sent to the device.")}
+    addLog("ok",`${ACT.find(a=>a[0]===dev)[1]} turned ${on?"on":"off"} by you.`);
+  }catch(err){toast("Could not reach the device. Try again.","crit")}
+};
+$("#saveCfg").onclick=async()=>{
+  FIELDS.forEach(([k])=>{const v=parseFloat($("#c-"+k).value);if(!isNaN(v))cfg[k]=v});
+  store.set("cfg",cfg);drawZones();
+  try{if(!demo){const r=await sb.from("config").upsert({id:1,data:cfg});if(r.error)throw r.error}$("#cfgMsg").textContent=demo?"Saved in this browser (demo).":"Saved. The device picks it up within about 15 seconds."}
+  catch(e){$("#cfgMsg").textContent="Could not save. Check your Supabase settings."}
+  if(last)render(last);
+};
+$("#saveSb").onclick=()=>{sbCfg={url:$("#sbUrl").value.trim().replace(/\/$/,""),key:$("#sbKey").value.trim()};store.set("sb",sbCfg);demo=false;store.set("demo",false);online=null;lastSeen=0;setOnline(null);connectLive()};
+$("#autoBtn").onclick=async()=>{
+  try{if(demo){sim.mode="auto";render(Object.assign({},sim))}else{const r=await sb.from("commands").insert({device:"auto",state:true});if(r.error)throw r.error;toast("Automatic mode requested.")}}
+  catch(e){toast("Could not reach the device. Try again.","crit")}
+};
+$("#demoBtn").onclick=()=>{demo=true;store.set("demo",true);if(chan&&sb){try{sb.removeChannel(chan)}catch(e){}}setOnline(true);fillCfg();tick()};
+$("#demoTools").onclick=e=>{const b=e.target.closest("button[data-sim]");if(b){simTest(b.dataset.sim);tick()}};
+$("#clearLog").onclick=()=>{log=[];store.set("log",log);renderLog()};
+$("#metric").onchange=drawChart;
+
+start();
+</script>
+</body>
+</html>
