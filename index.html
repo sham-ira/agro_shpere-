@@ -146,10 +146,10 @@ input[type=number],input[type=text]{width:100%;padding:7px 9px;border:1px solid 
 </div>
 <div id="toasts" aria-live="assertive"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0"></script>
 <script>
 /* Paste your Supabase project URL and anon key here, or enter them in the page under "Thresholds and connection". */
-const SUPABASE_URL="https://ekxagwtyohmzfmagwcjq.supabase.co",SUPABASE_ANON_KEY="sb_publishable_9-41-oqIKqd0hlzWpn197w_8VAu9Epj";
+const SUPABASE_URL="",SUPABASE_ANON_KEY="";
 const $=s=>document.querySelector(s);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const DEF={soilMin:35,tempMax:30,humMin:40,humMax:80,luxMin:1000,luxMax:20000,waterMin:20};
@@ -164,7 +164,7 @@ const ACT=[["pump","Water pump"],["fan","Cooling fan"],["light","Grow light"],["
 
 let cfg=Object.assign({},DEF,store.get("cfg",{}));
 let sbCfg=Object.assign({url:SUPABASE_URL,key:SUPABASE_ANON_KEY},store.get("sb",{}));
-let sb=null,chan=null,lastSeen=0;
+let sb=null,chan=null,lastSeen=0,liveTs=0,diag={rest:"waiting",rt:"waiting"};
 let demo=new URLSearchParams(location.search).has("demo")||!sbCfg.url||!sbCfg.key||store.get("demo",false);
 let last=null,online=null,soundOn=false,actx=null;
 const active=new Map();
@@ -185,10 +185,13 @@ function drawZones(){TILES.forEach(t=>{const lo=t.lo?scale(t,cfg[t.lo]):0,hi=t.h
 function rowToStatus(r){return{soil:r.soil,temp:r.temp,hum:r.hum,lux:r.lux,water:r.water,pump:!!r.pump,fan:!!r.fan,light:!!r.light,mist:!!r.mist,mode:r.mode||"auto"}}
 function onLive(r,fromEvent){
   if(!r||r.soil==null)return;
-  lastSeen=fromEvent?Date.now():(Date.parse(r.updated_at)||0);
-  if(Date.now()-lastSeen>=30000)return;
-  if(online!==true)setOnline(true);
-  render(rowToStatus(r));
+  const ts=Date.parse(r.updated_at)||0;
+  if(ts===liveTs&&!fromEvent)return;            // polling returned the same row again
+  const first=liveTs===0;
+  liveTs=ts;
+  lastSeen=(first&&!fromEvent)?ts:Date.now();   // a change we just saw means the device is alive now
+  if(Date.now()-lastSeen<30000&&online!==true)setOnline(true);
+  render(rowToStatus(r));                       // always show the latest numbers, even if they are old
 }
 function pushPoint(r){hist.push({t:Date.parse(r.created_at)||Date.now(),soil:r.soil,temp:r.temp,hum:r.hum,lux:r.lux,water:r.water});hist=hist.slice(-240);drawChart()}
 async function connectLive(){
@@ -207,7 +210,7 @@ async function connectLive(){
     .on("postgres_changes",{event:"*",schema:"public",table:"live"},p=>onLive(p.new,true))
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"readings"},p=>pushPoint(p.new))
     .on("postgres_changes",{event:"*",schema:"public",table:"config"},p=>{if(p.new&&p.new.data){cfg=Object.assign({},DEF,p.new.data);store.set("cfg",cfg);fillCfg();if(last)render(last)}})
-    .subscribe();
+    .subscribe((st,err)=>{diag.rt=st+(err&&err.message?" ("+err.message+")":"")});
 }
 
 /* ---------- demo device ---------- */
@@ -316,11 +319,27 @@ function drawChart(){
 }
 
 /* ---------- loop ---------- */
+function showDiag(){
+  if(demo)return;
+  const b=$("#banner");
+  if(online===true){b.hidden=true;return}
+  const age=liveTs?Math.round((Date.now()-lastSeen)/1000)+" s ago":"never";
+  b.hidden=false;
+  b.textContent=`No fresh data from the device. Database read: ${diag.rest}. Realtime: ${diag.rt}. Last data: ${age}.`;
+}
 async function tick(){
   if(demo){const s=simStep();if(online!==true)setOnline(true);render(s);pushHist(s);return}
+  if(sb){                                        // poll as a backup in case realtime is blocked
+    try{
+      const r=await sb.from("live").select("*").eq("id",1).maybeSingle();
+      if(r.error)diag.rest="error: "+r.error.message;
+      else{diag.rest=r.data?"ok":"ok, but the live row is missing";if(r.data)onLive(r.data,false)}
+    }catch(e){diag.rest="failed: "+(e.message||e)}
+  }
   const fresh=lastSeen&&Date.now()-lastSeen<30000;
   if(fresh){if(online!==true)setOnline(true)}
   else if(online!==false){setOnline(false);processAlerts(last)}
+  showDiag();
 }
 async function start(){
   fillCfg();renderLog();drawChart();
